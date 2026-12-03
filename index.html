@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#131117">
+    <meta name="theme-color" content="#eee8dc">
     <meta name="description" content="Play a local two-player chess match on a sculpted Messier Engine board.">
     <title>Messier Chess</title>
   </head>
@@ -17,7 +17,10 @@
             <p>Local two-player chess</p>
           </div>
         </div>
-        <button id="restart" class="button button-gold" type="button">New game</button>
+        <div class="match-actions">
+          <button id="sound" class="button button-quiet" type="button" aria-label="Sound" aria-pressed="true">Sound on</button>
+          <button id="restart" class="button button-primary" type="button">New game</button>
+        </div>
       </header>
 
       <div class="table">
@@ -52,7 +55,7 @@
               <span><i class="swatch swatch-capture"></i>Capture</span>
               <span><i class="swatch swatch-last"></i>Last move</span>
             </div>
-            <span id="renderer-status" class="renderer-status"></span>
+            <span id="renderer-status" class="renderer-status" role="status"></span>
           </footer>
           <p id="keyboard-help" class="sr-only">Use the arrow keys to navigate, Enter or Space to select a square, and Escape to clear your selection.</p>
           <span id="square-status" class="sr-only" aria-live="polite"></span>
@@ -76,9 +79,14 @@
             </table>
             <div id="empty-log" class="empty-log">
               <span aria-hidden="true">♙</span>
-              <p>Moves appear here in algebraic notation.</p>
+              <p>No moves played yet.</p>
             </div>
           </div>
+          <section class="captures" aria-labelledby="capture-title" hidden id="captures">
+            <h3 id="capture-title">Captured pieces</h3>
+            <div class="capture-row"><span>White took</span><span class="capture-pieces" id="captured-white"></span></div>
+            <div class="capture-row"><span>Black took</span><span class="capture-pieces" id="captured-black"></span></div>
+          </section>
           <footer class="score-footer">
             <button id="claim" class="button button-quiet" type="button" hidden>Claim draw</button>
             <button id="copy" class="button button-quiet" type="button" disabled>Copy notation</button>
@@ -99,7 +107,7 @@
       <p>The current game and move log will be cleared.</p>
       <form method="dialog" class="dialog-actions">
         <button class="button button-quiet" value="cancel" autofocus>Cancel</button>
-        <button class="button button-gold" value="reset">New game</button>
+        <button class="button button-primary" value="reset">New game</button>
       </form>
     </dialog>
 

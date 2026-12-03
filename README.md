@@ -4,7 +4,7 @@ Play a local two-player match in the browser. White moves first. Select a piece,
 
 The game supports castling on either side, all four promotion choices, pins, checkmate, stalemate, and draws by insufficient material, repetition, or the move count. **Claim draw** appears when the current player can claim a draw, including when a specific intended move would qualify.
 
-**Flip board** changes the viewing side. You can play with the mouse, touch, or the keyboard. Use the arrow keys to navigate, Enter or Space to select, and Escape to clear a selection. The game opens in 3D on a browser with WebGPU and offers a 2D view for other browsers and hardware.
+**Flip board** changes the viewing side. You can play with the mouse, touch, or the keyboard. Use the arrow keys to navigate, Enter or Space to select, and Escape to clear a selection. The game opens in 3D on a browser with WebGPU and offers a 2D view for other browsers and hardware. Use **Sound on/off** to mute or restore the piece and game sounds. The 3D board follows your system’s reduced motion setting.
 
 ## Run locally
 
@@ -20,7 +20,8 @@ Open the localhost URL printed by Vite. Run `npm test` for chess rules and `npm 
 ## Source
 
 - `src/chess.ts` handles positions, move legality, draw claims, and notation.
-- `src/board3d.ts` maps the rules state to a Messier scene and handles picking. The scene uses procedural geometry and dusk lighting in the style of [Twilight Heist](https://github.com/anteroul/TwilightHeist).
+- `src/board3d.ts` maps the rules state to a Messier scene and handles picking. It uses walnut and maple squares, brass inlay, and a green baize table.
 - `src/pieces.ts` builds meshes for the six piece types. `src/main.ts` connects the game state to the board, input, and move log.
 
-Pieces currently change squares immediately. Future animations can be added in the board renderer and sounds can be triggered after a legal move is committed.
+- `src/motion.ts` defines Messier clips for piece movement, captures, castling, and promotion.
+- `src/sound.ts` creates the wood taps and game cues with Messier’s sound synthesizer.

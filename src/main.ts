@@ -4,6 +4,7 @@ import {
   type Move, type Piece, type Promotion, type Role, type Side,
 } from './chess.ts';
 import type { Board3D, Mark } from './board3d.ts';
+import { playDrawSound, playMoveSound, setSoundEnabled, stopSounds, unlockSound } from './sound.ts';
 
 const symbols: Record<Side, Record<Role, string>> = {
   w: { k: '♔', q: '♕', r: '♖', b: '♗', n: '♘', p: '♙' },
@@ -25,6 +26,7 @@ const flatFiles = element('flat-files');
 const flatRanks = element('flat-ranks');
 const viewButton = element<HTMLButtonElement>('view');
 const restartButton = element<HTMLButtonElement>('restart');
+const soundButton = element<HTMLButtonElement>('sound');
 const flipButton = element<HTMLButtonElement>('flip');
 const copyButton = element<HTMLButtonElement>('copy');
 const claimButton = element<HTMLButtonElement>('claim');
@@ -33,6 +35,21 @@ const resetDialog = element<HTMLDialogElement>('reset-dialog');
 const promotionOptions = element('promotion-options');
 const log = element<HTMLTableSectionElement>('moves');
 const scoreScroll = element('score-scroll');
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const soundSetting = 'messier-chess-sound';
+
+function savedSoundEnabled(): boolean {
+  try { return window.localStorage.getItem(soundSetting) !== 'off'; }
+  catch { return true; }
+}
+
+let soundEnabled = savedSoundEnabled();
+
+function updateSoundControl() {
+  setSoundEnabled(soundEnabled);
+  soundButton.setAttribute('aria-pressed', String(soundEnabled));
+  soundButton.textContent = soundEnabled ? 'Sound on' : 'Sound off';
+}
 
 let game = new ChessGame();
 let board: Board3D | null = null;
@@ -130,10 +147,19 @@ function promote(moves: Move[]) {
 }
 
 function commit(move: Move) {
-  const played = claimMode
-    ? game.claimDraw(move.from, move.to, move.promotion)
-    : game.play(move.from, move.to, move.promotion);
-  if (!played) return;
+  if (claimMode) {
+    if (!game.claimDraw(move.from, move.to, move.promotion)) return;
+    board?.finishAnimations();
+    playDrawSound();
+  } else {
+    const played = game.play(move.from, move.to, move.promotion);
+    if (!played) return;
+    const inCheck = game.check !== null;
+    const finished = game.result !== null;
+    const landing = () => playMoveSound(played, inCheck, finished);
+    if (board) board.playMove(played, game.state, !reducedMotion.matches, landing);
+    else landing();
+  }
   selected = null;
   claimMode = false;
   updateClaims();
@@ -219,7 +245,27 @@ function renderLog() {
   }
   element('empty-log').hidden = logLength > 0;
   element('move-count').textContent = logLength + (logLength === 1 ? ' move' : ' moves');
+  renderCaptures();
   scoreScroll.scrollTop = scoreScroll.scrollHeight;
+}
+
+function renderCaptures() {
+  const taken: Record<Side, Piece[]> = { w: [], b: [] };
+  for (const move of game.history) {
+    if (move.capture) taken[move.piece.side].push(move.capture);
+  }
+  element('captures').hidden = !taken.w.length && !taken.b.length;
+  for (const [side, id] of [['w', 'captured-white'], ['b', 'captured-black']] as const) {
+    const pieces = taken[side];
+    const group = element(id);
+    const display = document.createElement('span');
+    const description = document.createElement('span');
+    display.setAttribute('aria-hidden', 'true');
+    display.textContent = pieces.length ? pieces.map(piece => symbols[piece.side][piece.role]).join('') : '—';
+    description.className = 'sr-only';
+    description.textContent = pieces.length ? pieces.map(piece => ROLES[piece.role]).join(', ') : 'None';
+    group.replaceChildren(display, description);
+  }
 }
 
 function keyboard(event: KeyboardEvent, is3d: boolean) {
@@ -259,6 +305,8 @@ function switchView(use3d: boolean) {
 }
 
 function restart() {
+  board?.finishAnimations(false);
+  stopSounds();
   game = new ChessGame();
   selected = null;
   claimMode = false;
@@ -278,6 +326,20 @@ canvas.addEventListener('click', event => {
   choose(board?.pick(event.clientX, event.clientY) ?? null);
 });
 flatBoard.addEventListener('keydown', event => keyboard(event, false));
+document.addEventListener('pointerdown', unlockSound, { capture: true });
+document.addEventListener('keydown', unlockSound, { capture: true });
+reducedMotion.addEventListener('change', () => {
+  if (reducedMotion.matches) {
+    board?.finishAnimations();
+    render();
+  }
+});
+soundButton.addEventListener('click', () => {
+  soundEnabled = !soundEnabled;
+  updateSoundControl();
+  try { window.localStorage.setItem(soundSetting, soundEnabled ? 'on' : 'off'); } catch { /* No persistent storage. */ }
+  if (soundEnabled) unlockSound();
+});
 viewButton.addEventListener('click', () => switchView(!view3d));
 flipButton.addEventListener('click', () => {
   flipped = !flipped;
@@ -297,8 +359,12 @@ resetDialog.addEventListener('close', () => {
   if (resetDialog.returnValue === 'reset') restart();
 });
 claimButton.addEventListener('click', () => {
-  if (game.claimable) game.claimDraw();
-  else claimMode = !claimMode;
+  if (game.claimable) {
+    if (game.claimDraw()) {
+      board?.finishAnimations();
+      playDrawSound();
+    }
+  } else claimMode = !claimMode;
   selected = null;
   updateClaims();
   render();
@@ -321,6 +387,7 @@ copyButton.addEventListener('click', async () => {
 });
 
 arrangeFlatBoard();
+updateSoundControl();
 updateClaims();
 render();
 
