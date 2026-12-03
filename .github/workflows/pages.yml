@@ -1,0 +1,74 @@
+name: Deploy chess to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: messier-chess
+    steps:
+      - name: Check out Messier Chess
+        uses: actions/checkout@v6
+        with:
+          path: messier-chess
+          persist-credentials: false
+
+      - name: Check out Messier Engine
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ vars.MESSIER_ENGINE_REPOSITORY || 'viirret/messier-engine' }}
+          ref: 9a86ebc37a38c48a224e76eb284c640463a46de1
+          token: ${{ secrets.MESSIER_ENGINE_TOKEN || github.token }}
+          path: messier-engine
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
+
+      - name: Install engine dependencies
+        run: npm ci --prefix ../messier-engine
+
+      - name: Test chess rules
+        run: npm test
+
+      - name: Build the game
+        run: npm run build
+
+      - name: Upload the game
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: messier-chess/dist
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
