@@ -1,0 +1,13 @@
+{
+  "name": "messier-chess",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node ../messier-engine/node_modules/vite/bin/vite.js",
+    "typecheck": "node ../messier-engine/node_modules/typescript/bin/tsc --noEmit",
+    "build": "npm run typecheck && node ../messier-engine/node_modules/vite/bin/vite.js build",
+    "preview": "node ../messier-engine/node_modules/vite/bin/vite.js preview",
+    "test": "node --disable-warning=ExperimentalWarning --experimental-strip-types --experimental-test-isolation=none --test"
+  }
+}
